@@ -1,0 +1,232 @@
+import React, { useState } from 'react';
+import { MdDelete, MdEdit } from 'react-icons/md';
+import { FaPlus } from 'react-icons/fa6';
+import { Button } from '../ui/button';
+import { BsEye, BsEyeFill } from 'react-icons/bs';
+import { FaFileExport, FaPrint } from 'react-icons/fa';
+import { IoMdArrowDropdown, IoMdArrowDropup } from 'react-icons/io';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger
+} from '../ui/dropdown-menu';
+import { LoadingOverlay } from './LoadingOverlay';
+import usePermissions from '@/hooks/hasPermission';
+
+interface CustomAction {
+  label: string;
+  icon?: React.ReactNode;
+  onClick: () => void;
+  variant?: 'success' | 'warning' | 'destructive' | 'outline';
+  className?: string;
+  disabled?: boolean; // Add disabled property
+}
+
+interface DropdownAction {
+  label: string;
+  onClick: () => void;
+  className?: string; // Add className for custom styling.
+  disabled?: boolean;
+}
+
+interface DropdownMenuItem {
+  label: string;
+  actions: DropdownAction[]; // List of actions within a dropdown
+  className?: string; // Add className for custom styling
+  icon?: React.ReactNode;
+}
+
+interface BaseActionProps {
+  onDelete?: () => void;
+  onEdit?: () => void;
+  onAdd?: () => void;
+  onExport?: () => void;
+  onReport?: () => void;
+  onView?: () => void;
+  customActions?: CustomAction[];
+  dropdownMenus?: DropdownMenuItem[];
+  module?: string;
+  // tambahkan disable flag per aksi
+  disableAdd?: boolean;
+  disableEdit?: boolean;
+  disableDelete?: boolean;
+  disableView?: boolean;
+  disableExport?: boolean;
+  disableReport?: boolean;
+  rowsLength?: number;
+  totalItems?: number;
+}
+const ActionButton = ({
+  onDelete,
+  onEdit,
+  onAdd,
+  onExport,
+  onReport,
+  onView,
+  rowsLength = 0,
+  totalItems = 0,
+  module = '',
+  customActions = [],
+  dropdownMenus = [], // Receive multiple dropdown menus
+  disableAdd = false,
+  disableEdit = false,
+  disableDelete = false,
+  disableView = false,
+  disableExport = false,
+  disableReport = false
+}: BaseActionProps) => {
+  const [openMenu, setOpenMenu] = useState<number | null>(null);
+  const { hasPermission, loading } = usePermissions();
+
+  const handleDropdownClick = (index: number) => {
+    // Close the dropdown when a button inside it is clicked
+    setOpenMenu(openMenu === index ? null : index);
+  };
+  return (
+    <div className="flex w-full flex-col justify-between lg:flex-row">
+      <div className="flex h-auto w-full flex-row items-center gap-2 overflow-x-auto overflow-y-hidden">
+        {onAdd && (
+          <Button
+            onClick={onAdd}
+            disabled={disableAdd || !hasPermission(module, 'store')}
+            variant="default"
+            className="bg-[#0f82e1] text-sm font-thin hover:bg-[#105892] disabled:opacity-50"
+          >
+            <FaPlus />
+            <p className="text-sm font-normal">Add</p>
+          </Button>
+        )}
+
+        {onEdit && (
+          <Button
+            onClick={onEdit}
+            disabled={disableEdit || !hasPermission(module, 'update')}
+            variant="warning"
+            className="text-sm font-thin disabled:opacity-50"
+          >
+            <MdEdit /> <p className="text-center text-sm">Edit</p>
+          </Button>
+        )}
+
+        {onDelete && (
+          <Button
+            onClick={onDelete}
+            disabled={disableEdit || !hasPermission(module, 'destroy')}
+            variant="destructive"
+            className="gap-1 text-sm font-thin disabled:opacity-50"
+          >
+            <MdDelete />
+            <p className="text-center text-sm">Delete</p>
+          </Button>
+        )}
+
+        {onView && (
+          <Button
+            onClick={onView}
+            disabled={disableView}
+            variant="default"
+            className="gap-1 bg-orange-500 text-sm font-thin hover:bg-orange-700 disabled:opacity-50"
+          >
+            <BsEyeFill />
+            <p className="text-center text-sm">View</p>
+          </Button>
+        )}
+
+        {onExport && (
+          <Button
+            onClick={onExport}
+            disabled={disableExport}
+            variant="default"
+            className="gap-1 bg-green-600 text-sm font-thin hover:bg-green-700 disabled:opacity-50"
+          >
+            <FaFileExport />
+            <p className="text-center text-sm">Export</p>
+          </Button>
+        )}
+
+        {onReport && (
+          <Button
+            onClick={onReport}
+            disabled={disableReport}
+            variant="default"
+            className="gap-1 bg-cyan-500 text-sm font-thin hover:bg-cyan-700 disabled:opacity-50"
+          >
+            <FaPrint />
+            <p className="text-center text-sm">Report</p>
+          </Button>
+        )}
+
+        {customActions.map((action, idx) => (
+          <Button
+            key={idx}
+            onClick={action.onClick}
+            disabled={action.disabled ?? false}
+            variant={action.variant || 'default'}
+            className={`gap-1 text-sm font-thin ${action.className || ''} ${
+              action.disabled ? 'disabled:opacity-50' : ''
+            }`}
+          >
+            {action.icon} <p className="text-center text-sm">{action.label}</p>
+          </Button>
+        ))}
+
+        {/* Dynamic Dropdown Menus */}
+        {dropdownMenus.length > 0 &&
+          dropdownMenus.map((menu, index) => (
+            <DropdownMenu
+              key={index}
+              open={openMenu === index}
+              onOpenChange={() =>
+                setOpenMenu(openMenu === index ? null : index)
+              }
+            >
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="default"
+                  className={`w-fit gap-1 text-sm font-normal ${
+                    menu.className || ''
+                  }`}
+                >
+                  {menu.icon}
+                  {menu.label} <IoMdArrowDropup />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="flex flex-col gap-1 border border-blue-500"
+                side="top"
+              >
+                {menu.actions.map((action, actionIndex) => (
+                  <Button
+                    key={actionIndex}
+                    disabled={action.disabled ?? false}
+                    onClick={() => {
+                      action.onClick(); // Call action's onClick
+                      handleDropdownClick(index); // Close the dropdown
+                    }}
+                    variant="default"
+                    className={`w-full p-2 text-left text-sm font-thin ${
+                      action.className || ''
+                    }`}
+                  >
+                    <p className="text-center text-sm font-normal">
+                      {action.label}
+                    </p>
+                  </Button>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ))}
+      </div>
+      {rowsLength > 0 && totalItems > 0 && (
+        <div className="flex h-fit w-[150px] items-center justify-center lg:h-full lg:justify-end">
+          <p className="text-primary-text text-xs">
+            View {rowsLength > 0 ? 1 : null} - {rowsLength} of{' '}
+            {totalItems ?? null}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ActionButton;
