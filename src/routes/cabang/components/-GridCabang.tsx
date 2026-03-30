@@ -1,8 +1,6 @@
 import React from 'react';
 import 'react-data-grid/lib/styles.scss';
 import DataGrid, { Column } from 'react-data-grid';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import ActionButton from 'src/components/custom-ui/ActionButton';
 import { FaFileExport, FaPrint } from 'react-icons/fa6';
 import { ImSpinner2 } from 'react-icons/im'; // Tambahkan icon loading
@@ -12,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import FilterOptions from 'src/components/custom-ui/FilterOptions';
 import { api } from 'lib/utils/AxiosInstance';
 import { Checkbox } from 'src/components/ui/checkbox';
+import { Input } from 'src/components/ui/input';
 
 // 1. Definisikan tipe data baris
 interface Row {

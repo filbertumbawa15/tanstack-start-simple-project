@@ -10,7 +10,7 @@ import * as React from 'react'
 import appCss from 'src/styles/app.css?url'
 import { DefaultCatchBoundary } from 'src/components/DefaultCatchBoundary'
 import { NotFound } from 'src/components/NotFound'
-import { seo } from 'src/utils/seo'
+import { seo } from 'lib/utils/seo'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 export const Route = createRootRoute({
