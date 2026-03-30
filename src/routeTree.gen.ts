@@ -117,9 +117,9 @@ const PostsPostIdDeepRoute = PostsPostIdDeepRouteImport.update({
 } as any)
 const CabangComponentsFormCabangRoute =
   CabangComponentsFormCabangRouteImport.update({
-    id: '/components/FormCabang',
-    path: '/components/FormCabang',
-    getParentRoute: () => CabangRoute,
+    id: '/cabang/components/FormCabang',
+    path: '/cabang/components/FormCabang',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiUsersUserIdRoute = ApiUsersUserIdRouteImport.update({
   id: '/$userId',
@@ -281,6 +281,7 @@ export interface RootRouteChildren {
   UsersRoute: typeof UsersRouteWithChildren
   ApiUsersRoute: typeof ApiUsersRouteWithChildren
   CabangIndexRoute: typeof CabangIndexRoute
+  CabangComponentsFormCabangRoute: typeof CabangComponentsFormCabangRoute
   PostsPostIdDeepRoute: typeof PostsPostIdDeepRoute
 }
 
@@ -407,10 +408,10 @@ declare module '@tanstack/react-router' {
     }
     '/cabang/components/FormCabang': {
       id: '/cabang/components/FormCabang'
-      path: '/components/FormCabang'
+      path: '/cabang/components/FormCabang'
       fullPath: '/cabang/components/FormCabang'
       preLoaderRoute: typeof CabangComponentsFormCabangRouteImport
-      parentRoute: typeof CabangRoute
+      parentRoute: typeof rootRouteImport
     }
     '/api/users/$userId': {
       id: '/api/users/$userId'
@@ -514,6 +515,7 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRoute: UsersRouteWithChildren,
   ApiUsersRoute: ApiUsersRouteWithChildren,
   CabangIndexRoute: CabangIndexRoute,
+  CabangComponentsFormCabangRoute: CabangComponentsFormCabangRoute,
   PostsPostIdDeepRoute: PostsPostIdDeepRoute,
 }
 export const routeTree = rootRouteImport

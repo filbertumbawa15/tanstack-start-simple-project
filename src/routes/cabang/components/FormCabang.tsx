@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import GridCabang from './GridCabang'
+import GridCabang from './-GridCabang'
 
 export const Route = createFileRoute('/cabang/components/FormCabang')({
   component: RouteComponent,

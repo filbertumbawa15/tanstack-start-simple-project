@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { api2 } from '@/lib/utils/AxiosInstance';
+import { api } from 'lib/utils/AxiosInstance';
 
 interface SelectOptionProps {
   endpoint: string;
@@ -38,7 +38,7 @@ const FilterOptions: React.FC<SelectOptionProps> = ({
   const [localSelectedValue, setLocalSelectedValue] = useState<string>('');
   const fetchData = async () => {
     try {
-      const response = await api2.get(`/${endpoint}`, { params: filterBy });
+      const response = await api.get(`/${endpoint}`, { params: filterBy });
 
       // Tentukan apakah data ada di response.data.data atau langsung di response.data
       const optionsData = (response.data?.data ?? response.data ?? []).map(

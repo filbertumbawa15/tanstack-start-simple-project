@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger
 } from '../ui/dropdown-menu';
 import { LoadingOverlay } from './LoadingOverlay';
-import usePermissions from '@/hooks/hasPermission';
 
 interface CustomAction {
   label: string;
@@ -76,7 +75,6 @@ const ActionButton = ({
   disableReport = false
 }: BaseActionProps) => {
   const [openMenu, setOpenMenu] = useState<number | null>(null);
-  const { hasPermission, loading } = usePermissions();
 
   const handleDropdownClick = (index: number) => {
     // Close the dropdown when a button inside it is clicked
@@ -88,7 +86,7 @@ const ActionButton = ({
         {onAdd && (
           <Button
             onClick={onAdd}
-            disabled={disableAdd || !hasPermission(module, 'store')}
+            // disabled={disableAdd || !hasPermission(module, 'store')}
             variant="default"
             className="bg-[#0f82e1] text-sm font-thin hover:bg-[#105892] disabled:opacity-50"
           >
@@ -100,7 +98,7 @@ const ActionButton = ({
         {onEdit && (
           <Button
             onClick={onEdit}
-            disabled={disableEdit || !hasPermission(module, 'update')}
+            // disabled={disableEdit || !hasPermission(module, 'update')}
             variant="warning"
             className="text-sm font-thin disabled:opacity-50"
           >
@@ -111,7 +109,7 @@ const ActionButton = ({
         {onDelete && (
           <Button
             onClick={onDelete}
-            disabled={disableEdit || !hasPermission(module, 'destroy')}
+            // disabled={disableEdit || !hasPermission(module, 'destroy')}
             variant="destructive"
             className="gap-1 text-sm font-thin disabled:opacity-50"
           >
