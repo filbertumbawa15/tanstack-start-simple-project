@@ -7,7 +7,7 @@ import { ImSpinner2 } from 'react-icons/im';
 import { Checkbox } from 'src/components/ui/checkbox';
 
 // --- IMPORT TANSTACK QUERY & KOMPONEN CUSTOM ---
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import FilterOptions from 'src/components/custom-ui/FilterOptions';
 import FilterInput from 'src/components/custom-ui/FilterInput';
 import { api } from 'lib/utils/AxiosInstance';
@@ -27,15 +27,19 @@ interface Row {
   memo?: string;
 }
 
-const fetchCabangAPI = async (filters: any): Promise<Row[]> => {
-  const response = await api.get('/cabang', {
-    params: filters
+const fetchCabangAPI = async (filters: any, signal: AbortSignal): Promise<Row[]> => {
+  signal.addEventListener('abort', () => {
+    console.log('🛑 BOOM! Request dibatalkan oleh TanStack Query!');
   });
-  console.log("Data dari Axios Instance:", response.data);
+  const response = await api.get('/cabang', {
+    params: filters,
+    signal: signal
+  });
   return response.data.data || response.data;
 };
 
 const GridCabang = () => {
+  const queryClient = useQueryClient();
   const inputColRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
   const [columnFilters, setColumnFilters] = useState({
     kodecabang: '',
@@ -56,6 +60,7 @@ const GridCabang = () => {
   }, [columnFilters]);
 
   const handleColumnFilterChange = (colKey: keyof typeof columnFilters, value: string) => {
+    queryClient.cancelQueries({ queryKey: ['cabangList'] });
     setColumnFilters((prev) => ({ ...prev, [colKey]: value }));
     setTimeout(() => {
       const inputElement = inputColRefs.current[colKey];
@@ -65,14 +70,14 @@ const GridCabang = () => {
 
   // Logika untuk tombol "Clear (X)" pada FilterInput
   const handleClearColumnFilter = (colKey: keyof typeof columnFilters) => {
+    queryClient.cancelQueries({ queryKey: ['cabangList'] });
     setColumnFilters((prev) => ({ ...prev, [colKey]: '' }));
   };
 
   // --- 4. TANSTACK QUERY (Server-Side Filtering) ---
   const { data, isLoading, isError, error } = useQuery({
-    // queryKey harus menyertakan debouncedFilters agar bisa re-fetch otomatis!
     queryKey: ['cabangList', debouncedFilters],
-    queryFn: () => fetchCabangAPI(debouncedFilters), // Lempar filter ke fungsi Axios
+    queryFn: ({ signal }) => fetchCabangAPI(debouncedFilters, signal),
   });
 
   // --- DEFINISI KOLOM ---

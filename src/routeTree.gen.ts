@@ -19,12 +19,14 @@ import { Route as AsdfRouteImport } from './routes/asdf'
 import { Route as PathlessLayoutRouteImport } from './routes/_pathlessLayout'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UsersIndexRouteImport } from './routes/users.index'
+import { Route as ProspekIndexRouteImport } from './routes/prospek/index'
 import { Route as PostsIndexRouteImport } from './routes/posts.index'
 import { Route as CabangIndexRouteImport } from './routes/cabang/index'
 import { Route as UsersUserIdRouteImport } from './routes/users.$userId'
 import { Route as PostsPostIdRouteImport } from './routes/posts.$postId'
 import { Route as ApiUsersRouteImport } from './routes/api/users'
 import { Route as PathlessLayoutNestedLayoutRouteImport } from './routes/_pathlessLayout/_nested-layout'
+import { Route as ProspekComponentsFormKegiatanRouteImport } from './routes/prospek/components/FormKegiatan'
 import { Route as PostsPostIdDeepRouteImport } from './routes/posts_.$postId.deep'
 import { Route as CabangComponentsFormCabangRouteImport } from './routes/cabang/components/FormCabang'
 import { Route as ApiUsersUserIdRouteImport } from './routes/api/users.$userId'
@@ -80,6 +82,11 @@ const UsersIndexRoute = UsersIndexRouteImport.update({
   path: '/',
   getParentRoute: () => UsersRoute,
 } as any)
+const ProspekIndexRoute = ProspekIndexRouteImport.update({
+  id: '/prospek/',
+  path: '/prospek/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PostsIndexRoute = PostsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -109,6 +116,12 @@ const PathlessLayoutNestedLayoutRoute =
   PathlessLayoutNestedLayoutRouteImport.update({
     id: '/_nested-layout',
     getParentRoute: () => PathlessLayoutRoute,
+  } as any)
+const ProspekComponentsFormKegiatanRoute =
+  ProspekComponentsFormKegiatanRouteImport.update({
+    id: '/prospek/components/FormKegiatan',
+    path: '/prospek/components/FormKegiatan',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const PostsPostIdDeepRoute = PostsPostIdDeepRouteImport.update({
   id: '/posts_/$postId/deep',
@@ -153,12 +166,14 @@ export interface FileRoutesByFullPath {
   '/users/$userId': typeof UsersUserIdRoute
   '/cabang/': typeof CabangIndexRoute
   '/posts/': typeof PostsIndexRoute
+  '/prospek/': typeof ProspekIndexRoute
   '/users/': typeof UsersIndexRoute
   '/route-a': typeof PathlessLayoutNestedLayoutRouteARoute
   '/route-b': typeof PathlessLayoutNestedLayoutRouteBRoute
   '/api/users/$userId': typeof ApiUsersUserIdRoute
   '/cabang/components/FormCabang': typeof CabangComponentsFormCabangRoute
   '/posts/$postId/deep': typeof PostsPostIdDeepRoute
+  '/prospek/components/FormKegiatan': typeof ProspekComponentsFormKegiatanRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -172,12 +187,14 @@ export interface FileRoutesByTo {
   '/users/$userId': typeof UsersUserIdRoute
   '/cabang': typeof CabangIndexRoute
   '/posts': typeof PostsIndexRoute
+  '/prospek': typeof ProspekIndexRoute
   '/users': typeof UsersIndexRoute
   '/route-a': typeof PathlessLayoutNestedLayoutRouteARoute
   '/route-b': typeof PathlessLayoutNestedLayoutRouteBRoute
   '/api/users/$userId': typeof ApiUsersUserIdRoute
   '/cabang/components/FormCabang': typeof CabangComponentsFormCabangRoute
   '/posts/$postId/deep': typeof PostsPostIdDeepRoute
+  '/prospek/components/FormKegiatan': typeof ProspekComponentsFormKegiatanRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -196,12 +213,14 @@ export interface FileRoutesById {
   '/users/$userId': typeof UsersUserIdRoute
   '/cabang/': typeof CabangIndexRoute
   '/posts/': typeof PostsIndexRoute
+  '/prospek/': typeof ProspekIndexRoute
   '/users/': typeof UsersIndexRoute
   '/_pathlessLayout/_nested-layout/route-a': typeof PathlessLayoutNestedLayoutRouteARoute
   '/_pathlessLayout/_nested-layout/route-b': typeof PathlessLayoutNestedLayoutRouteBRoute
   '/api/users/$userId': typeof ApiUsersUserIdRoute
   '/cabang/components/FormCabang': typeof CabangComponentsFormCabangRoute
   '/posts_/$postId/deep': typeof PostsPostIdDeepRoute
+  '/prospek/components/FormKegiatan': typeof ProspekComponentsFormKegiatanRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -219,12 +238,14 @@ export interface FileRouteTypes {
     | '/users/$userId'
     | '/cabang/'
     | '/posts/'
+    | '/prospek/'
     | '/users/'
     | '/route-a'
     | '/route-b'
     | '/api/users/$userId'
     | '/cabang/components/FormCabang'
     | '/posts/$postId/deep'
+    | '/prospek/components/FormKegiatan'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -238,12 +259,14 @@ export interface FileRouteTypes {
     | '/users/$userId'
     | '/cabang'
     | '/posts'
+    | '/prospek'
     | '/users'
     | '/route-a'
     | '/route-b'
     | '/api/users/$userId'
     | '/cabang/components/FormCabang'
     | '/posts/$postId/deep'
+    | '/prospek/components/FormKegiatan'
   id:
     | '__root__'
     | '/'
@@ -261,12 +284,14 @@ export interface FileRouteTypes {
     | '/users/$userId'
     | '/cabang/'
     | '/posts/'
+    | '/prospek/'
     | '/users/'
     | '/_pathlessLayout/_nested-layout/route-a'
     | '/_pathlessLayout/_nested-layout/route-b'
     | '/api/users/$userId'
     | '/cabang/components/FormCabang'
     | '/posts_/$postId/deep'
+    | '/prospek/components/FormKegiatan'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -281,8 +306,10 @@ export interface RootRouteChildren {
   UsersRoute: typeof UsersRouteWithChildren
   ApiUsersRoute: typeof ApiUsersRouteWithChildren
   CabangIndexRoute: typeof CabangIndexRoute
+  ProspekIndexRoute: typeof ProspekIndexRoute
   CabangComponentsFormCabangRoute: typeof CabangComponentsFormCabangRoute
   PostsPostIdDeepRoute: typeof PostsPostIdDeepRoute
+  ProspekComponentsFormKegiatanRoute: typeof ProspekComponentsFormKegiatanRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -357,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsersIndexRouteImport
       parentRoute: typeof UsersRoute
     }
+    '/prospek/': {
+      id: '/prospek/'
+      path: '/prospek'
+      fullPath: '/prospek/'
+      preLoaderRoute: typeof ProspekIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/posts/': {
       id: '/posts/'
       path: '/'
@@ -398,6 +432,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof PathlessLayoutNestedLayoutRouteImport
       parentRoute: typeof PathlessLayoutRoute
+    }
+    '/prospek/components/FormKegiatan': {
+      id: '/prospek/components/FormKegiatan'
+      path: '/prospek/components/FormKegiatan'
+      fullPath: '/prospek/components/FormKegiatan'
+      preLoaderRoute: typeof ProspekComponentsFormKegiatanRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/posts_/$postId/deep': {
       id: '/posts_/$postId/deep'
@@ -515,8 +556,10 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRoute: UsersRouteWithChildren,
   ApiUsersRoute: ApiUsersRouteWithChildren,
   CabangIndexRoute: CabangIndexRoute,
+  ProspekIndexRoute: ProspekIndexRoute,
   CabangComponentsFormCabangRoute: CabangComponentsFormCabangRoute,
   PostsPostIdDeepRoute: PostsPostIdDeepRoute,
+  ProspekComponentsFormKegiatanRoute: ProspekComponentsFormKegiatanRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

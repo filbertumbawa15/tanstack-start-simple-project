@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // 1. Buat Instance Utama
 export const api = axios.create({
-    baseURL: 'https://apicrm.transporindo.com', // Base URL API kamu
+    baseURL: 'https://apidummycrm.transporindo.com', // Base URL API kamu
     timeout: 10000, // Opsional: Batas waktu request 10 detik
     headers: {
         'Content-Type': 'application/json',

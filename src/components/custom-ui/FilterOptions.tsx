@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 import { api } from 'lib/utils/AxiosInstance';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 interface SelectOptionProps {
   endpoint: string;

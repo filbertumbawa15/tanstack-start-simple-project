@@ -3,8 +3,6 @@
 import * as React from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons';
 import { DayPicker, DropdownProps } from 'react-day-picker';
-import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -14,6 +12,8 @@ import {
 } from './select';
 import { ScrollArea } from './scroll-area';
 import { SelectViewport } from '@radix-ui/react-select';
+import { cn } from 'lib/utils';
+import { buttonVariants } from './button';
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
@@ -77,11 +77,11 @@ function Calendar({
         ...classNames
       }}
       components={{
-        Dropdown: ({ value, onChange, children }: DropdownProps) => {
-          const options = React.Children.toArray(
-            children
-          ) as React.ReactElement<React.HTMLProps<HTMLOptionElement>>[];
-          const selected = options.find((child) => child.props.value === value);
+        // 1. Perbaikan Dropdown (Menggunakan 'options' bawaan versi 9)
+        Dropdown: ({ value, onChange, options }: DropdownProps) => {
+
+          // Cari opsi yang saat ini sedang dipilih
+          const selected = (options || []).find((opt) => String(opt.value) === String(value));
 
           const handleChange = (val: string) => {
             const changeEvent = {
@@ -92,43 +92,50 @@ function Calendar({
 
           return (
             <Select
-              value={value?.toString()}
-              onValueChange={(val) => handleChange(val.toString())}
+              // Pastikan tidak memberikan undefined jika tidak perlu
+              value={value !== undefined ? String(value) : undefined}
+              onValueChange={handleChange}
             >
               <SelectTrigger className="pr-1.5 focus:ring-0">
-                <SelectValue>{selected?.props.children}</SelectValue>
+                <SelectValue>{selected?.label}</SelectValue>
               </SelectTrigger>
 
               <SelectContent
                 position="popper"
                 className="border-zinc-300 bg-background"
               >
-                {/* Ganti <div> dengan <SelectViewport> */}
                 <ScrollArea
-                  className={
-                    '[&>[data-radix-scroll-area-viewport]]:max-h-[200px]'
-                  }
+                  className={'[&>[data-radix-scroll-area-viewport]]:max-h-[200px]'}
                 >
-                  {options.map((option, idx) => (
-                    <SelectItem
-                      className="cursor-pointer hover:bg-zinc-200"
-                      key={`${option.props.value}-${idx}`}
-                      value={option.props.value?.toString() ?? ''}
-                    >
-                      {option.props.children}
-                    </SelectItem>
-                  ))}
+                  {(options || []).map((option, idx) => {
+                    // Amankan value agar tidak kosong (menghindari crash Radix)
+                    const itemValue = option.value !== undefined && String(option.value) !== ''
+                      ? String(option.value)
+                      : `fallback-${idx}`;
+
+                    return (
+                      <SelectItem
+                        className="cursor-pointer hover:bg-zinc-200"
+                        key={`${itemValue}-${idx}`}
+                        value={itemValue}
+                      >
+                        {option.label}
+                      </SelectItem>
+                    );
+                  })}
                 </ScrollArea>
               </SelectContent>
             </Select>
           );
         },
-        IconLeft: () => (
-          <ChevronLeftIcon className="text-primary-text h-4 w-4" />
-        ),
-        IconRight: () => (
-          <ChevronRightIcon className="text-primary-text h-4 w-4" />
-        )
+
+        // 2. Perbaikan Ikon Panah (Versi 9 menggunakan komponen 'Chevron')
+        Chevron: (props) => {
+          if (props.orientation === 'left') {
+            return <ChevronLeftIcon className="text-primary-text h-4 w-4" {...props} />;
+          }
+          return <ChevronRightIcon className="text-primary-text h-4 w-4" {...props} />;
+        }
       }}
       modifiers={{
         sunday: { dayOfWeek: [0] },

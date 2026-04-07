@@ -120,7 +120,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
               }}
               activeOptions={{ exact: true }}
             >
-              Asdf
+              Cabang
             </Link>{' '}
             <Link
               to="/posts"
@@ -131,12 +131,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
               Posts
             </Link>{' '}
             <Link
-              to="/users"
+              to="/prospek"
               activeProps={{
                 className: 'font-bold',
               }}
             >
-              Users
+              Prospek
             </Link>{' '}
             <Link
               to="/route-a"
