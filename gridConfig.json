@@ -1,0 +1,102 @@
+{
+  "GridCabang-01": {
+    "columnsOrder": [
+      0,
+      1,
+      5,
+      2,
+      3,
+      4,
+      6,
+      7,
+      8
+    ],
+    "columnsWidth": {
+      "id": 60,
+      "select": 50,
+      "kodecabang": 150,
+      "namacabang": 150,
+      "keterangan": 291,
+      "statusaktif": 150,
+      "modifiedby": 150,
+      "created_at": 150,
+      "updated_at": 150
+    }
+  },
+  "GridProspek-01": {
+    "columnsOrder": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "columnsWidth": {
+      "nomor": 50,
+      "select": 50,
+      "namashipper": 250,
+      "status_historydormant": 232,
+      "tgl": 282,
+      "namamarketing": 250,
+      "keterangantahapan": 380,
+      "tujuanvisit": 150,
+      "statustercapai": 150,
+      "kendalakunjungan": 250,
+      "informasikunjungan": 250,
+      "angkadibahas": 250,
+      "penawaran_nobukti": 250,
+      "statusapproval": 150,
+      "alamatkunjungan": 500,
+      "jamkunjungan": 150,
+      "lampiran": 150,
+      "keterangan": 750,
+      "namacabang": 130,
+      "modifiedby": 250,
+      "nobukti": 230,
+      "created_at": 180,
+      "updated_at": 180
+    }
+  },
+  "GridLabaRugiKalkulasi-01": {
+    "columnsOrder": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "columnsWidth": {
+      "id": 60,
+      "select": 50,
+      "kodecabang": 150,
+      "namacabang": 150,
+      "keterangan": 150,
+      "statusaktif": 150,
+      "modifiedby": 150,
+      "created_at": 150,
+      "updated_at": 150
+    }
+  }
+}
