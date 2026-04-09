@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import 'react-data-grid/lib/styles.scss'; // pastikan tetap .css
 import DataGrid, { Column } from 'react-data-grid';
 import ActionButton from 'src/components/custom-ui/ActionButton';
@@ -18,20 +18,8 @@ import { highlightText } from 'src/components/custom-ui/HighlightText';
 import { buildQueryParams } from 'lib/utils';
 import { useStore } from '@tanstack/react-store';
 import { filterStore } from 'src/lib/store/filterStore';
-
-const fetchCabangAPI = async (filters: any, signal: AbortSignal): Promise<IKegiatan[]> => {
-
-  signal.addEventListener('abort', () => {
-    console.log('🛑 BOOM! Request dibatalkan oleh TanStack Query!');
-  });
-  let queryParams: any = buildQueryParams(filters);
-  console.log('Fetching data with filters:', queryParams);
-  const response = await api.get('/kegiatan', {
-    params: queryParams,
-    signal: signal
-  });
-  return response.data.data || response.data;
-};
+import { useGetAllKegiatan } from 'lib/server/useKegiatan';
+import { Button } from 'src/components/ui/button';
 
 const GridKegiatan = () => {
   const queryClient = useQueryClient();
@@ -50,34 +38,69 @@ const GridKegiatan = () => {
     sortBy: 'created_at',
     sortDirection: 'desc'
   });
-
   const [debouncedFilters, setDebouncedFilters] = useState(filters);
 
-  React.useEffect(() => {
+  const [rows, setRows] = useState<IKegiatan[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [fetchedPages, setFetchedPages] = useState<Set<number>>(new Set());
+  const [hasMore, setHasMore] = useState(true);
+  const [inputValue, setInputValue] = useState<string>('');
+
+  useEffect(() => {
     if (!onReload) return;
 
     setFilters((prev) => ({
       ...prev,
+      page: 1,
       filters: {
         ...prev.filters,
         tgldari: globalFilters.tgldari,
         tglsampai: globalFilters.tglsampai,
       }
     }));
+    queryClient.invalidateQueries({ queryKey: ['kegiatanList'] });
+    setRows([]);
+    setFetchedPages(new Set());
 
     filterStore.setState((state) => ({ ...state, onReload: false }));
-  }, [onReload]);
+  }, [onReload, queryClient]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedFilters(filters);
     }, 500);
-
     return () => clearTimeout(timer);
   }, [filters]);
 
+  const { data: responseData, isLoading, isFetching, isError, error } = useGetAllKegiatan(debouncedFilters);
+
+  const isFetchingNextPage = isFetching && rows.length > 0;
+
+  useEffect(() => {
+    if (!responseData) return;
+
+    const newRows = responseData.data || [];
+    if (responseData.pagination?.totalPages) {
+      setTotalPages(responseData.pagination.totalPages);
+    }
+
+    setHasMore(newRows.length === debouncedFilters.limit);
+
+    setRows((prevRows) => {
+      if (debouncedFilters.page === 1) {
+        setFetchedPages(new Set());
+        return newRows;
+      }
+      if (!fetchedPages.has(debouncedFilters.page)) {
+        return [...prevRows, ...newRows];
+      }
+      return prevRows;
+    });
+    setFetchedPages((prev) => new Set(prev).add(debouncedFilters.page));
+  }, [responseData, debouncedFilters.page, debouncedFilters.limit]);
+
   const handleColumnFilterChange = (colKey: keyof typeof filters.filters, value: string) => {
-    queryClient.cancelQueries({ queryKey: ['cabangList'] });
+    queryClient.cancelQueries({ queryKey: ['kegiatanList'] });
     setFilters((prev) => ({
       ...prev,
       search: '',
@@ -91,11 +114,31 @@ const GridKegiatan = () => {
       const inputElement = inputColRefs.current[colKey];
       if (inputElement) inputElement.focus();
     }, 50);
+
+    setInputValue('');
   };
 
-  // Logika untuk tombol "Clear (X)" pada FilterInput
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const searchValue = e.target.value;
+    setInputValue(searchValue);
+    queryClient.cancelQueries({ queryKey: ['kegiatanList'] });
+
+    setFilters((prev) => ({
+      ...prev,
+      search: searchValue,
+      filters: {
+        ...kegiatanFilters,
+        tgldari: globalFilters.tgldari,
+        tglsampai: globalFilters.tglsampai,
+      },
+      page: 1,
+    }));
+    setRows([]);
+    setFetchedPages(new Set());
+  };
+
   const handleClearColumnFilter = (colKey: keyof typeof filters.filters) => {
-    queryClient.cancelQueries({ queryKey: ['cabangList'] });
+    queryClient.cancelQueries({ queryKey: ['kegiatanList'] });
     setFilters((prev) => ({
       ...prev,
       filters: {
@@ -106,6 +149,24 @@ const GridKegiatan = () => {
       page: 1,
     })
     );
+  };
+
+  const handleSort = (columnKey: string) => {
+    queryClient.cancelQueries({ queryKey: ['kegiatanList'] });
+
+    setFilters((prev) => {
+      const isSameColumn = prev.sortBy === columnKey;
+      const newDirection = isSameColumn && prev.sortDirection === 'asc' ? 'desc' : 'asc';
+
+      return {
+        ...prev,
+        sortBy: columnKey,
+        sortDirection: newDirection,
+        page: 1,
+      };
+    });
+    setRows([]);
+    setFetchedPages(new Set());
   };
 
   const handleClearInput = () => {
@@ -119,12 +180,33 @@ const GridKegiatan = () => {
       search: '',
       page: 1
     }));
-    // setInputValue('');
+    setInputValue('');
   };
 
+  function isAtBottom(event: React.UIEvent<HTMLDivElement>): boolean {
+    const { currentTarget } = event;
+    if (!currentTarget) return false;
+    return (
+      currentTarget.scrollTop + currentTarget.clientHeight >=
+      currentTarget.scrollHeight - 2
+    );
+  }
+
+  async function handleScroll(event: React.UIEvent<HTMLDivElement>) {
+    if (isLoading || !hasMore || rows.length === 0) return;
+
+    if (isAtBottom(event)) {
+      const nextPage = debouncedFilters.page + 1;
+
+      if (nextPage <= totalPages && !fetchedPages.has(nextPage)) {
+        setFilters((prev) => ({ ...prev, page: nextPage }));
+      }
+    }
+  }
+
   const CustomImage = ({ initialSrc, alt, onClick }: any) => {
-    const defaultImageUrl = process.env.NEXT_PUBLIC_DEFAULT_IMG_URL;
-    const [imgSrc, setImgSrc] = React.useState(initialSrc);
+    const defaultImageUrl = "https://apidummycrm.transporindo.com/uploads/default-image.jpg";
+    const [imgSrc, setImgSrc] = useState(initialSrc);
 
     const handleImageError = () => {
       if (imgSrc !== defaultImageUrl) {
@@ -146,12 +228,6 @@ const GridKegiatan = () => {
       />
     );
   };
-
-  // --- 4. TANSTACK QUERY (Server-Side Filtering) ---
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['cabangList', debouncedFilters],
-    queryFn: ({ signal }) => fetchCabangAPI(debouncedFilters, signal),
-  });
 
   // --- DEFINISI KOLOM ---
   const columns = useMemo((): Column<IKegiatan>[] => {
@@ -327,7 +403,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('tgl')}
+              onClick={() => handleSort('tgl')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -381,7 +457,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('namamarketing')}
+              onClick={() => handleSort('namamarketing')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -444,7 +520,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('keterangantahapan')}
+              onClick={() => handleSort('keterangantahapan')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -586,8 +662,6 @@ const GridKegiatan = () => {
             ? JSON.parse(props.row.statustercapaimemo)
             : null;
 
-          console.log('memoData statustercapai:', memoData);
-
           if (memoData) {
             return (
               <div className="flex h-full w-full items-center justify-center py-1">
@@ -623,7 +697,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('kendalakunjungan')}
+              onClick={() => handleSort('kendalakunjungan')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -686,7 +760,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('informasikunjungan')}
+              onClick={() => handleSort('informasikunjungan')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -749,7 +823,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('angkadibahas')}
+              onClick={() => handleSort('angkadibahas')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -812,7 +886,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('penawaran_nobukti')}
+              onClick={() => handleSort('penawaran_nobukti')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -932,7 +1006,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('alamatkunjungan')}
+              onClick={() => handleSort('alamatkunjungan')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -995,7 +1069,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('jamkunjungan')}
+              onClick={() => handleSort('jamkunjungan')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -1421,8 +1495,8 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onContextMenu={handleContextMenu}
-            // onClick={() => handleSort('lampiran')}
+              // onContextMenu={handleContextMenu}
+              onClick={() => handleSort('lampiran')}
             >
               <p
                 className={`text-sm ${filters.sortBy === 'lampiran' ? 'font-bold' : 'font-normal'
@@ -1448,7 +1522,7 @@ const GridKegiatan = () => {
         renderCell: (props: any) => {
           // Default image filename dan URL
           const defaultImage = 'default-image.png';
-          const defaultImageUrl = process.env.NEXT_PUBLIC_DEFAULT_IMG_URL;
+          const defaultImageUrl = 'https://apidummycrm.transporindo.com/uploads/default-image.jpg';
 
           console.log(defaultImageUrl);
 
@@ -1468,7 +1542,7 @@ const GridKegiatan = () => {
           // Map untuk membentuk array objek gambar
           const imagesArray = lampiranArray.map((img: string, idx: number) => {
             const imageSrc = img
-              ? `${process.env.NEXT_PUBLIC_IMG_URL}${img}`
+              ? `https://apidummycrm.transporindo.com/uploads/${img}`
               : defaultImageUrl;
             return {
               src: imageSrc,
@@ -1537,7 +1611,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('keterangan')}
+              onClick={() => handleSort('keterangan')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -1598,7 +1672,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('namacabang')}
+              onClick={() => handleSort('namacabang')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -1659,8 +1733,8 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onContextMenu={handleContextMenu}
-            // onClick={() => handleSort('modifiedby')}
+              // onContextMenu={handleContextMenu}
+              onClick={() => handleSort('modifiedby')}
             >
               <p
                 className={`text-sm ${filters.sortBy === 'modifiedby' ? 'font-bold' : 'font-normal'
@@ -1721,7 +1795,7 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onClick={() => handleSort('nobukti')}
+              onClick={() => handleSort('nobukti')}
             // onContextMenu={handleContextMenu}
             >
               <p
@@ -1780,8 +1854,8 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onContextMenu={handleContextMenu}
-            // onClick={() => handleSort('created_at')}
+              // onContextMenu={handleContextMenu}
+              onClick={() => handleSort('created_at')}
             >
               <p
                 className={`text-sm ${filters.sortBy === 'created_at' ? 'font-bold' : 'font-normal'
@@ -1852,8 +1926,8 @@ const GridKegiatan = () => {
           <div className="flex h-full cursor-pointer flex-col items-center gap-1">
             <div
               className="headers-cell h-[50%]"
-            // onContextMenu={handleContextMenu}
-            // onClick={() => handleSort('updated_at')}
+              // onContextMenu={handleContextMenu}
+              onClick={() => handleSort('updated_at')}
             >
               <p
                 className={`text-sm ${filters.sortBy === 'updated_at' ? 'font-bold' : 'font-normal'
@@ -1915,8 +1989,6 @@ const GridKegiatan = () => {
     ];
   }, [filters]);
 
-  console.log('Data yang diterima dari useQuery:', globalFilters.tgldari, globalFilters.tglsampai);
-
   return (
     <div className={`flex h-[100%] w-full justify-center`}>
       <div className="flex h-[100%] w-full flex-col rounded-sm border border-border">
@@ -1928,20 +2000,34 @@ const GridKegiatan = () => {
           </label>
           <div className="relative flex w-[200px] flex-row items-center">
             <Input
+              value={inputValue}
+              onChange={(e) => {
+                handleInputChange(e);
+              }}
               className="m-2 h-[28px] w-[200px] rounded-sm"
               placeholder="Type to search..."
             />
+            {(filters.search !== '' || inputValue !== '') && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-primary-text absolute right-2 hover:bg-transparent"
+                onClick={handleClearInput}
+              >
+                <FaTimes width={15} height={15} className="text-gray-500" />
+              </Button>
+            )}
           </div>
         </div>
 
         {/* --- DATA GRID --- */}
         <DataGrid
           columns={columns}
-          // Gunakan data dari useQuery (otomatis tersaring dari backend)
-          rows={data ?? []}
+          rows={rows}
           rowHeight={30}
           headerRowHeight={70}
           className={'rdg-light fill-grid h-[450px]'}
+          onScroll={handleScroll}
           renderers={{
             noRowsFallback: (
               <div className="flex h-full w-full items-center justify-center bg-gray-50/50">
@@ -1963,6 +2049,15 @@ const GridKegiatan = () => {
             )
           }}
         />
+
+        {isFetchingNextPage && (
+          <div className="flex w-full items-center justify-center border-t border-border bg-gray-50/50 py-2">
+            <div className="flex items-center gap-2 text-blue-500">
+              <ImSpinner2 className="animate-spin text-lg" />
+              <span className="text-xs font-medium italic">Memuat baris selanjutnya...</span>
+            </div>
+          </div>
+        )}
 
         {/* --- FOOTER ACTION BUTTON --- */}
         <div className="flex flex-row justify-between border border-x-0 border-b-0 border-border bg-background-grid-header p-2">
