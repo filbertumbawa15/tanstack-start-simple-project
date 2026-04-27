@@ -4,6 +4,7 @@ import GridKegiatan from './components/-GridKegiatan'
 import PageContainer from 'src/components/layout/page-container';
 import { Tabs, TabsContent } from 'src/components/ui/tabs';
 import FilterGrid from './components/-FilterGrid';
+import ChatAssistant from 'src/components/custom-ui/ChatAssistant';
 
 export const Route = createFileRoute('/prospek/')({
     component: RouteComponent,
@@ -22,6 +23,12 @@ function RouteComponent() {
                     </div>
                 </TabsContent>
             </Tabs>
+
+            <div className="fixed bottom-6 right-6 z-">
+                <div className="shadow-2xl rounded-lg overflow-hidden border border-gray-200">
+                    <ChatAssistant />
+                </div>
+            </div>
         </PageContainer>
     );
 }

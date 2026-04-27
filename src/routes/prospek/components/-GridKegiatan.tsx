@@ -20,6 +20,7 @@ import { useStore } from '@tanstack/react-store';
 import { filterStore } from 'src/lib/store/filterStore';
 import { useGetAllKegiatan } from 'lib/server/useKegiatan';
 import { Button } from 'src/components/ui/button';
+import { IFilterKegiatan } from 'src/lib/types/kegiatan.type';
 
 const GridKegiatan = () => {
   const queryClient = useQueryClient();
@@ -48,22 +49,34 @@ const GridKegiatan = () => {
 
   useEffect(() => {
     if (!onReload) return;
+    const aiData = globalFilters.aiPayload;
 
-    setFilters((prev) => ({
-      ...prev,
-      page: 1,
-      filters: {
+    setFilters((prev) => {
+      const aiFilters = (aiData?.filters || {}) as Partial<IFilterKegiatan>;
+      const mergedFilters = {
         ...prev.filters,
         tgldari: globalFilters.tgldari,
         tglsampai: globalFilters.tglsampai,
-      }
-    }));
+        ...aiFilters
+      };
+
+
+      return {
+        ...prev,
+        page: 1,
+        search: aiData?.search !== undefined ? aiData.search : prev.search,
+        filters: mergedFilters,
+        sortBy: aiData?.sort?.sortBy || prev.sortBy,
+        sortDirection: aiData?.sort?.sortDirection || prev.sortDirection,
+      };
+    }
+    );
     queryClient.invalidateQueries({ queryKey: ['kegiatanList'] });
     setRows([]);
     setFetchedPages(new Set());
 
-    filterStore.setState((state) => ({ ...state, onReload: false }));
-  }, [onReload, queryClient]);
+    filterStore.setState((state) => ({ ...state, onReload: false, aiPayload: undefined, }));
+  }, [onReload, queryClient, globalFilters]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

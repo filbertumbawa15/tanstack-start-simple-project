@@ -25,6 +25,7 @@ import { Route as CabangIndexRouteImport } from './routes/cabang/index'
 import { Route as UsersUserIdRouteImport } from './routes/users.$userId'
 import { Route as PostsPostIdRouteImport } from './routes/posts.$postId'
 import { Route as ApiUsersRouteImport } from './routes/api/users'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as PathlessLayoutNestedLayoutRouteImport } from './routes/_pathlessLayout/_nested-layout'
 import { Route as ProspekComponentsFormKegiatanRouteImport } from './routes/prospek/components/FormKegiatan'
 import { Route as PostsPostIdDeepRouteImport } from './routes/posts_.$postId.deep'
@@ -112,6 +113,11 @@ const ApiUsersRoute = ApiUsersRouteImport.update({
   path: '/api/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PathlessLayoutNestedLayoutRoute =
   PathlessLayoutNestedLayoutRouteImport.update({
     id: '/_nested-layout',
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/redirect': typeof RedirectRoute
   '/test': typeof TestRoute
   '/users': typeof UsersRouteWithChildren
+  '/api/chat': typeof ApiChatRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/posts/$postId': typeof PostsPostIdRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/deferred': typeof DeferredRoute
   '/redirect': typeof RedirectRoute
   '/test': typeof TestRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/posts/$postId': typeof PostsPostIdRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/test': typeof TestRoute
   '/users': typeof UsersRouteWithChildren
   '/_pathlessLayout/_nested-layout': typeof PathlessLayoutNestedLayoutRouteWithChildren
+  '/api/chat': typeof ApiChatRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/posts/$postId': typeof PostsPostIdRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/redirect'
     | '/test'
     | '/users'
+    | '/api/chat'
     | '/api/users'
     | '/posts/$postId'
     | '/users/$userId'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/deferred'
     | '/redirect'
     | '/test'
+    | '/api/chat'
     | '/api/users'
     | '/posts/$postId'
     | '/users/$userId'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/test'
     | '/users'
     | '/_pathlessLayout/_nested-layout'
+    | '/api/chat'
     | '/api/users'
     | '/posts/$postId'
     | '/users/$userId'
@@ -304,6 +316,7 @@ export interface RootRouteChildren {
   RedirectRoute: typeof RedirectRoute
   TestRoute: typeof TestRoute
   UsersRoute: typeof UsersRouteWithChildren
+  ApiChatRoute: typeof ApiChatRoute
   ApiUsersRoute: typeof ApiUsersRouteWithChildren
   CabangIndexRoute: typeof CabangIndexRoute
   ProspekIndexRoute: typeof ProspekIndexRoute
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       path: '/api/users'
       fullPath: '/api/users'
       preLoaderRoute: typeof ApiUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_pathlessLayout/_nested-layout': {
@@ -554,6 +574,7 @@ const rootRouteChildren: RootRouteChildren = {
   RedirectRoute: RedirectRoute,
   TestRoute: TestRoute,
   UsersRoute: UsersRouteWithChildren,
+  ApiChatRoute: ApiChatRoute,
   ApiUsersRoute: ApiUsersRouteWithChildren,
   CabangIndexRoute: CabangIndexRoute,
   ProspekIndexRoute: ProspekIndexRoute,
