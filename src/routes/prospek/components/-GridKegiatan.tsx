@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import 'react-data-grid/lib/styles.scss'; // pastikan tetap .css
-import DataGrid, { Column } from 'react-data-grid';
+import DataGrid, { Column, DataGridHandle } from 'react-data-grid';
 import ActionButton from 'src/components/custom-ui/ActionButton';
 import { FaFileExport, FaPrint, FaSort, FaSortDown, FaSortUp } from 'react-icons/fa6';
 import { ImSpinner2 } from 'react-icons/im';
@@ -15,15 +15,46 @@ import { Input } from 'src/components/ui/input';
 import { FaTimes } from 'react-icons/fa';
 import { IKegiatan, kegiatanFilters } from 'lib/types/kegiatan.type';
 import { highlightText } from 'src/components/custom-ui/HighlightText';
-import { buildQueryParams } from 'lib/utils';
+import { buildQueryParams, loadGridConfig, resetGridConfig, saveGridConfig } from 'lib/utils';
 import { useStore } from '@tanstack/react-store';
 import { filterStore } from 'src/lib/store/filterStore';
 import { useGetAllKegiatan } from 'lib/server/useKegiatan';
 import { Button } from 'src/components/ui/button';
 import { IFilterKegiatan } from 'src/lib/types/kegiatan.type';
+import { EmptyRowsRenderer } from 'src/components/EmptyRows';
+import { LoadRowsRenderer } from 'src/components/LoadRows';
+import { useForm } from '@tanstack/react-form'
+import FormKegiatan from './FormKegiatan';
+
+interface FormFieldKegiatan {
+  tgl?: string
+  shipper_id?: number
+  shipper?: string
+  tahapan_id?: number
+  tahapan?: string
+  alamat?: string
+  jam?: string
+  keterangan?: string
+  // hobbies: Array<string>
+}
+
+const fetchCabangAPI = async (filters: any, signal: AbortSignal): Promise<IKegiatan[]> => {
+
+  signal.addEventListener('abort', () => {
+    console.log('🛑 BOOM! Request dibatalkan oleh TanStack Query!');
+  });
+  let queryParams: any = buildQueryParams(filters);
+  console.log('Fetching data with filters:', queryParams);
+  const response = await api.get('/kegiatan', {
+    params: queryParams,
+    signal: signal
+  });
+  return response.data.data || response.data;
+};
 
 const GridKegiatan = () => {
   const queryClient = useQueryClient();
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const inputColRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
   const globalFilters = useStore(filterStore, (state) => state);
   const onReload = useStore(filterStore, (state) => state.onReload);
@@ -40,11 +71,49 @@ const GridKegiatan = () => {
     sortDirection: 'desc'
   });
   const [debouncedFilters, setDebouncedFilters] = useState(filters);
+  const [mode, setMode] = useState<string>('');
+  const [popOver, setPopOver] = useState<boolean>(false);
+  const [dataGridKey, setDataGridKey] = useState(0);
+  const resizeDebounceTimeout = useRef<NodeJS.Timeout | null>(null); // Timer debounce untuk resize
+  const [columnsOrder, setColumnsOrder] = useState<readonly number[]>([]);
+  const [columnsWidth, setColumnsWidth] = useState<{ [key: string]: number }>(
+    {}
+  );
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const defaultKegiatan: FormFieldKegiatan = { 
+    alamat: '', 
+    // hobbies: [] 
+  }
+
+  const forms = useForm({
+    defaultValues: defaultKegiatan,
+    // onSubmit: async ({ value }) => {
+    //   // Do something with form data
+    //   console.log('WOIII')
+    // },
+    onSubmit: ({ value }) => onSubmit(value),
+    // validators: {
+    //   onSubmit: ({ value }) => {
+    //     console.log(value, 'di validators');
+        
+    //     if (!value.alamat) {
+    //       return { alamat: 'Alamat wajib diisi' };
+    //     }
+    //   }
+    // }
+  })
+  // console.log(forms.getFieldValue);
+  
 
   const [rows, setRows] = useState<IKegiatan[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [fetchedPages, setFetchedPages] = useState<Set<number>>(new Set());
   const [hasMore, setHasMore] = useState(true);
+  const gridRef = useRef<DataGridHandle>(null);
   const [inputValue, setInputValue] = useState<string>('');
 
   useEffect(() => {
@@ -1135,367 +1204,6 @@ const GridKegiatan = () => {
         }
       },
 
-      // {
-      //   key: 'invoice_nobukti',
-      //   name: 'INVOICE NO BUKTI',
-      //   resizable: true,
-      //   draggable: true,
-      //   width: 250,
-      //   headerCellClass: 'column-headers',
-      //   renderHeaderCell: () => (
-      //     <div className="flex h-full cursor-pointer flex-col items-center gap-1">
-      //       <div
-      //         className="headers-cell h-[50%]"
-      //         onClick={() => handleSort('invoice_nobukti')}
-      //         onContextMenu={handleContextMenu}
-      //       >
-      //         <p
-      //           className={`text-sm ${filters.sortBy === 'invoice_nobukti'
-      //             ? 'font-bold'
-      //             : 'font-normal'
-      //             }`}
-      //         >
-      //           INVOICE NO BUKTI
-      //         </p>
-      //         <div className="ml-2">
-      //           {filters.sortBy === 'invoice_nobukti' &&
-      //             filters.sortDirection === 'asc' ? (
-      //             <FaSortUp className="font-bold" />
-      //           ) : filters.sortBy === 'invoice_nobukti' &&
-      //             filters.sortDirection === 'desc' ? (
-      //             <FaSortDown className="font-bold" />
-      //           ) : (
-      //             <FaSort className="text-zinc-400" />
-      //           )}
-      //         </div>
-      //       </div>
-      //       <div className="relative h-[50%] w-full px-1">
-      //         <Input
-      //           ref={(el) => {
-      //             inputColRefs.current['invoice_nobukti'] = el;
-      //           }}
-      //           className="filter-input z-[999999] h-8 rounded-none"
-      //           value={filters.filters.invoice_nobukti || ''}
-      //           onChange={(e) =>
-      //             handleColumnFilterChange('invoice_nobukti', e.target.value)
-      //           }
-      //         />
-      //         {filters.filters.invoice_nobukti && (
-      //           <button
-      //             className="absolute right-2 top-2 text-xs text-gray-500"
-      //             onClick={() =>
-      //               handleColumnFilterChange('invoice_nobukti', '')
-      //             }
-      //             type="button"
-      //           >
-      //             <FaTimes />
-      //           </button>
-      //         )}
-      //       </div>
-      //     </div>
-      //   ),
-      //   renderCell: (props: any) => {
-      //     const columnFilter = filters.filters.invoice_nobukti || '';
-      //     return (
-      //       <div className="m-0 flex h-full cursor-pointer items-center p-0 text-sm">
-      //         {highlightText(
-      //           props.row.invoice_nobukti || '',
-      //           filters.search,
-      //           columnFilter
-      //         )}
-      //       </div>
-      //     );
-      //   }
-      // },
-
-      // {
-      //   key: 'invoice_tglcetak',
-      //   name: 'TGL CETAK INVOICE',
-      //   resizable: true,
-      //   draggable: true,
-      //   width: 200,
-      //   headerCellClass: 'column-headers',
-      //   renderHeaderCell: () => (
-      //     <div className="flex h-full cursor-pointer flex-col items-center gap-1">
-      //       <div
-      //         className="headers-cell h-[50%]"
-      //         onClick={() => handleSort('invoice_tglcetak')}
-      //         onContextMenu={handleContextMenu}
-      //       >
-      //         <p
-      //           className={`text-sm ${filters.sortBy === 'invoice_tglcetak'
-      //             ? 'font-bold'
-      //             : 'font-normal'
-      //             }`}
-      //         >
-      //           TGL CETAK INVOICE
-      //         </p>
-      //         <div className="ml-2">
-      //           {filters.sortBy === 'invoice_tglcetak' &&
-      //             filters.sortDirection === 'asc' ? (
-      //             <FaSortUp className="font-bold" />
-      //           ) : filters.sortBy === 'invoice_tglcetak' &&
-      //             filters.sortDirection === 'desc' ? (
-      //             <FaSortDown className="font-bold" />
-      //           ) : (
-      //             <FaSort className="text-zinc-400" />
-      //           )}
-      //         </div>
-      //       </div>
-      //       <div className="relative h-[50%] w-full px-1">
-      //         <Input
-      //           ref={(el) => {
-      //             inputColRefs.current['invoice_tglcetak'] = el;
-      //           }}
-      //           className="filter-input z-[999999] h-8 rounded-none"
-      //           value={filters.filters.invoice_tglcetak || ''}
-      //           onChange={(e) =>
-      //             handleColumnFilterChange('invoice_tglcetak', e.target.value)
-      //           }
-      //         />
-      //         {filters.filters.invoice_tglcetak && (
-      //           <button
-      //             className="absolute right-2 top-2 text-xs text-gray-500"
-      //             onClick={() =>
-      //               handleColumnFilterChange('invoice_tglcetak', '')
-      //             }
-      //             type="button"
-      //           >
-      //             <FaTimes />
-      //           </button>
-      //         )}
-      //       </div>
-      //     </div>
-      //   ),
-      //   renderCell: (props: any) => {
-      //     const columnFilter = filters.filters.invoice_tglcetak || '';
-      //     return (
-      //       <div className="m-0 flex h-full cursor-pointer items-center p-0 text-sm">
-      //         {highlightText(
-      //           props.row.invoice_tglcetak || '',
-      //           filters.search,
-      //           columnFilter
-      //         )}
-      //       </div>
-      //     );
-      //   }
-      // },
-
-      // {
-      //   key: 'invoice_piutang',
-      //   name: 'PIUTANG NOBUKTI INVOICE',
-      //   resizable: true,
-      //   draggable: true,
-      //   width: 350,
-      //   headerCellClass: 'column-headers',
-      //   renderHeaderCell: () => (
-      //     <div className="flex h-full cursor-pointer flex-col items-center gap-1">
-      //       <div
-      //         className="headers-cell h-[50%]"
-      //         onClick={() => handleSort('invoice_piutang')}
-      //         onContextMenu={handleContextMenu}
-      //       >
-      //         <p
-      //           className={`text-sm ${filters.sortBy === 'invoice_piutang'
-      //             ? 'font-bold'
-      //             : 'font-normal'
-      //             }`}
-      //         >
-      //           PIUTANG NOBUKTI INVOICE
-      //         </p>
-      //         <div className="ml-2">
-      //           {filters.sortBy === 'invoice_piutang' &&
-      //             filters.sortDirection === 'asc' ? (
-      //             <FaSortUp className="font-bold" />
-      //           ) : filters.sortBy === 'invoice_piutang' &&
-      //             filters.sortDirection === 'desc' ? (
-      //             <FaSortDown className="font-bold" />
-      //           ) : (
-      //             <FaSort className="text-zinc-400" />
-      //           )}
-      //         </div>
-      //       </div>
-      //       <div className="relative h-[50%] w-full px-1">
-      //         <Input
-      //           ref={(el) => {
-      //             inputColRefs.current['invoice_piutang'] = el;
-      //           }}
-      //           className="filter-input z-[999999] h-8 rounded-none"
-      //           value={filters.filters.invoice_piutang || ''}
-      //           onChange={(e) =>
-      //             handleColumnFilterChange('invoice_piutang', e.target.value)
-      //           }
-      //         />
-      //         {filters.filters.invoice_piutang && (
-      //           <button
-      //             className="absolute right-2 top-2 text-xs text-gray-500"
-      //             onClick={() =>
-      //               handleColumnFilterChange('invoice_piutang', '')
-      //             }
-      //             type="button"
-      //           >
-      //             <FaTimes />
-      //           </button>
-      //         )}
-      //       </div>
-      //     </div>
-      //   ),
-      //   renderCell: (props: any) => {
-      //     const columnFilter = filters.filters.invoice_piutang || '';
-      //     return (
-      //       <div className="m-0 flex h-full cursor-pointer items-center p-0 text-sm">
-      //         {highlightText(
-      //           props.row.invoice_piutang || '',
-      //           filters.search,
-      //           columnFilter
-      //         )}
-      //       </div>
-      //     );
-      //   }
-      // },
-
-      // {
-      //   key: 'invoice_top',
-      //   name: 'TOP INVOICE',
-      //   resizable: true,
-      //   draggable: true,
-      //   width: 150,
-      //   headerCellClass: 'column-headers',
-      //   renderHeaderCell: () => (
-      //     <div className="flex h-full cursor-pointer flex-col items-center gap-1">
-      //       <div
-      //         className="headers-cell h-[50%]"
-      //         onClick={() => handleSort('invoice_top')}
-      //         onContextMenu={handleContextMenu}
-      //       >
-      //         <p
-      //           className={`text-sm ${filters.sortBy === 'invoice_top' ? 'font-bold' : 'font-normal'
-      //             }`}
-      //         >
-      //           TOP INVOICE
-      //         </p>
-      //         <div className="ml-2">
-      //           {filters.sortBy === 'invoice_top' &&
-      //             filters.sortDirection === 'asc' ? (
-      //             <FaSortUp className="font-bold" />
-      //           ) : filters.sortBy === 'invoice_top' &&
-      //             filters.sortDirection === 'desc' ? (
-      //             <FaSortDown className="font-bold" />
-      //           ) : (
-      //             <FaSort className="text-zinc-400" />
-      //           )}
-      //         </div>
-      //       </div>
-      //       <div className="relative h-[50%] w-full px-1">
-      //         <Input
-      //           ref={(el) => {
-      //             inputColRefs.current['invoice_top'] = el;
-      //           }}
-      //           className="filter-input z-[999999] h-8 rounded-none"
-      //           value={filters.filters.invoice_top || ''}
-      //           onChange={(e) =>
-      //             handleColumnFilterChange('invoice_top', e.target.value)
-      //           }
-      //         />
-      //         {filters.filters.invoice_top && (
-      //           <button
-      //             className="absolute right-2 top-2 text-xs text-gray-500"
-      //             onClick={() => handleColumnFilterChange('invoice_top', '')}
-      //             type="button"
-      //           >
-      //             <FaTimes />
-      //           </button>
-      //         )}
-      //       </div>
-      //     </div>
-      //   ),
-      //   renderCell: (props: any) => {
-      //     const columnFilter = filters.filters.invoice_top || '';
-      //     return (
-      //       <div className="m-0 flex h-full cursor-pointer items-center justify-end p-0 text-sm">
-      //         {highlightText(
-      //           props.row.invoice_top || '',
-      //           filters.search,
-      //           columnFilter
-      //         )}
-      //       </div>
-      //     );
-      //   }
-      // },
-
-      // {
-      //   key: 'invoice_nominal',
-      //   name: 'NOMINAL INVOICE',
-      //   resizable: true,
-      //   draggable: true,
-      //   width: 300,
-      //   headerCellClass: 'column-headers',
-      //   renderHeaderCell: () => (
-      //     <div className="flex h-full cursor-pointer flex-col items-center gap-1">
-      //       <div
-      //         className="headers-cell h-[50%]"
-      //         onClick={() => handleSort('invoice_nominal')}
-      //         onContextMenu={handleContextMenu}
-      //       >
-      //         <p
-      //           className={`text-sm ${filters.sortBy === 'invoice_nominal'
-      //             ? 'font-bold'
-      //             : 'font-normal'
-      //             }`}
-      //         >
-      //           NOMINAL INVOICE
-      //         </p>
-      //         <div className="ml-2">
-      //           {filters.sortBy === 'invoice_nominal' &&
-      //             filters.sortDirection === 'asc' ? (
-      //             <FaSortUp className="font-bold" />
-      //           ) : filters.sortBy === 'invoice_nominal' &&
-      //             filters.sortDirection === 'desc' ? (
-      //             <FaSortDown className="font-bold" />
-      //           ) : (
-      //             <FaSort className="text-zinc-400" />
-      //           )}
-      //         </div>
-      //       </div>
-      //       <div className="relative h-[50%] w-full px-1">
-      //         <Input
-      //           ref={(el) => {
-      //             inputColRefs.current['invoice_nominal'] = el;
-      //           }}
-      //           className="filter-input z-[999999] h-8 rounded-none"
-      //           value={filters.filters.invoice_nominal || ''}
-      //           onChange={(e) =>
-      //             handleColumnFilterChange('invoice_nominal', e.target.value)
-      //           }
-      //         />
-      //         {filters.filters.invoice_nominal && (
-      //           <button
-      //             className="absolute right-2 top-2 text-xs text-gray-500"
-      //             onClick={() =>
-      //               handleColumnFilterChange('invoice_nominal', '')
-      //             }
-      //             type="button"
-      //           >
-      //             <FaTimes />
-      //           </button>
-      //         )}
-      //       </div>
-      //     </div>
-      //   ),
-      //   renderCell: (props: any) => {
-      //     const columnFilter = filters.filters.invoice_nominal || '';
-      //     return (
-      //       <div className="m-0 flex h-full cursor-pointer items-center justify-end p-0 text-sm">
-      //         {highlightText(
-      //           formatCurrency(props.row.invoice_nominal)?.toString() || '',
-      //           filters.search,
-      //           columnFilter
-      //         )}
-      //       </div>
-      //     );
-      //   }
-      // },
-
       {
         key: 'lampiran',
         name: 'Lampiran',
@@ -2002,6 +1710,186 @@ const GridKegiatan = () => {
     ];
   }, [filters]);
 
+  const orderedColumns = useMemo(() => {
+    if (Array.isArray(columnsOrder) && columnsOrder.length > 0) {
+      // filter key columns dengan key yg ada di columnsWidth
+      const filteredColumns = columns.filter((col) =>
+        Object.prototype.hasOwnProperty.call(columnsWidth, col.key)
+      );
+      // Mapping dan filter untuk menghindari undefined
+      return columnsOrder
+        .map((orderIndex) => filteredColumns[orderIndex])
+        .filter((col) => col !== undefined);
+    }
+    return columns;
+  }, [columns, columnsOrder]);
+
+  const finalColumns = useMemo(() => {
+    return orderedColumns.map((col) => ({
+      ...col,
+      width: columnsWidth[col.key] ?? col.width
+    }));
+  }, [orderedColumns, columnsWidth]);
+
+  const onColumnResize = (index: number, width: number) => {
+    const columnKey = columns[columnsOrder[index]].key; // 1) Dapatkan key kolom yang di-resize
+
+    const newWidthMap = { ...columnsWidth, [columnKey]: width }; // 2) Update state width seketika (biar kolom langsung responsif)
+    setColumnsWidth(newWidthMap);
+
+    if (resizeDebounceTimeout.current) {
+      // 3) Bersihkan timeout sebelumnya agar tidak menumpuk
+      clearTimeout(resizeDebounceTimeout.current);
+    }
+
+    // 4) Set ulang timer: hanya ketika 300ms sejak resize terakhir berlalu,
+    //    saveGridConfig akan dipanggil
+    resizeDebounceTimeout.current = setTimeout(() => {
+      saveGridConfig(
+        '01',
+        'GridProspek',
+        [...columnsOrder],
+        newWidthMap
+      );
+    }, 300);
+  };
+
+  const handleClickOutside = (event: MouseEvent) => {
+    if (
+      contextMenuRef.current &&
+      !contextMenuRef.current.contains(event.target as Node)
+    ) {
+      setContextMenu(null);
+    }
+  };
+
+  const onColumnsReorder = (sourceKey: string, targetKey: string) => {
+    setColumnsOrder((prevOrder) => {
+      const sourceIndex = prevOrder.findIndex(
+        (index) => columns[index].key === sourceKey
+      );
+      const targetIndex = prevOrder.findIndex(
+        (index) => columns[index].key === targetKey
+      );
+
+      const newOrder = [...prevOrder];
+      newOrder.splice(targetIndex, 0, newOrder.splice(sourceIndex, 1)[0]);
+
+      saveGridConfig(
+        '01',
+        'GridProspek',
+        [...newOrder],
+        columnsWidth
+      );
+      return newOrder;
+    });
+  };
+
+  const handleAdd = async () => {
+    setPopOver(true);
+    setMode('add');
+    forms.reset();
+  };
+
+  const handleClose = () => {
+    setPopOver(false);
+    setMode('');
+    // clearError();
+    forms.reset();
+  };
+
+  const onSubmit = async (values: FormFieldKegiatan) => {
+    console.log('HAIIII');
+    
+    // const selectedRecordId = rows[selectedRow]?.id;
+    // dispatch(setProcessing());
+    try {
+      // clearError();
+      if (mode === 'delete') {
+        // if (selectedRecordId) {
+        //   await deleteKegiatan(selectedRecordId, {
+        //     onSuccess: () => {
+        //       setPopOver(false);
+        //       setRows((prevRows) =>
+        //         prevRows.filter((row) => row.id !== selectedRecordId)
+        //       );
+
+        //       if (selectedRow === rows.length - 1 && rows.length > 1) {
+        //         setSelectedRow(selectedRow - 1);
+        //         gridRef?.current?.selectCell({
+        //           rowIdx: selectedRow - 1,
+        //           idx: 1
+        //         });
+        //       } else if (rows.length === 1) {
+        //         setSelectedRow(0);
+        //         setRows([]);
+        //       } else {
+        //         setSelectedRow(selectedRow);
+        //         gridRef?.current?.selectCell({ rowIdx: selectedRow, idx: 1 });
+        //       }
+        //     }
+        //   });
+        // }
+      } else if (mode === 'add') {
+        const payload = {
+          ...values,
+          ...filters,
+          lat: 0,
+          lng: 0
+        };
+        throw new Error('WOIII')
+        // const newOrder = await createKegiatan(payload, {
+        //   onSuccess: (data) => onSuccess(data.itemIndex, data.pageNumber)
+        // });
+        // if (newOrder !== undefined && newOrder !== null) {
+        // }
+        return;
+      } else if (mode === 'edit') {
+        // await updateKegiatan(
+        //   {
+        //     id: selectedRecordId as unknown as number,
+        //     fields: { ...values, ...filters }
+        //   },
+        //   {
+        //     onSuccess: (data) => {
+        //       onSuccess(data.itemIndex, data.pageNumber);
+        //     }
+        //   }
+        // );
+      }
+    } catch (error: any) {
+      console.error(`Error ${mode}ing kegiatan data:`, error);
+      if (error.code === 1) {
+        alert({
+          title: 'WAJIB MENYETUJUI LOKASI UNTUK MELAKUKAN TAMBAH KEGIATAN',
+          variant: 'danger',
+          submitText: 'OK'
+        });
+      }
+    } finally {
+      // dispatch(setProcessed());
+    }
+  };
+  
+  useEffect(() => {
+    window.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  useEffect(() => {
+    loadGridConfig(
+      '01',
+      'GridProspek',
+      columns,
+      setColumnsOrder,
+      setColumnsWidth
+    );
+  }, []);
+
+  console.log('Data yang diterima dari useQuery:', globalFilters.tgldari, globalFilters.tglsampai);
+
   return (
     <div className={`flex h-[100%] w-full justify-center`}>
       <div className="flex h-[100%] w-full flex-col rounded-sm border border-border">
@@ -2035,31 +1923,22 @@ const GridKegiatan = () => {
 
         {/* --- DATA GRID --- */}
         <DataGrid
-          columns={columns}
+          key={dataGridKey}
+          columns={finalColumns}
           rows={rows}
           rowHeight={30}
           headerRowHeight={70}
           className={'rdg-light fill-grid h-[450px]'}
           onScroll={handleScroll}
+          enableVirtualization={false}
+          onColumnResize={onColumnResize}
+          onColumnsReorder={onColumnsReorder}
           renderers={{
-            noRowsFallback: (
-              <div className="flex h-full w-full items-center justify-center bg-gray-50/50">
-                {isLoading ? (
-                  <div className="flex items-center gap-2 text-blue-600">
-                    <ImSpinner2 className="animate-spin text-2xl" />
-                    <span className="text-sm font-medium">Memuat data dari server...</span>
-                  </div>
-                ) : isError ? (
-                  <div className="text-sm font-medium text-red-500">
-                    Gagal memuat data: {error instanceof Error ? error.message : 'Error API'}
-                  </div>
-                ) : (
-                  <div className="text-sm text-gray-500">
-                    Tidak ada data cabang yang ditemukan.
-                  </div>
-                )}
+            noRowsFallback: isError ? (
+              <div className="text-sm font-medium text-red-500">
+                Gagal memuat data: {error instanceof Error ? error.message : 'Error API'}
               </div>
-            )
+            ) : <EmptyRowsRenderer />
           }}
         />
 
@@ -2072,10 +1951,46 @@ const GridKegiatan = () => {
           </div>
         )}
 
+        {contextMenu && (
+          <div
+            ref={contextMenuRef}
+            className="bg-background-input"
+            style={{
+              position: 'fixed', // Fixed agar koordinat sesuai dengan viewport
+              top: contextMenu.y, // Pastikan contextMenu.y berasal dari event.clientY
+              left: contextMenu.x, // Pastikan contextMenu.x berasal dari event.clientX
+              // backgroundColor: 'white',
+              boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.2)',
+              padding: '8px',
+              borderRadius: '4px',
+              zIndex: 1000
+            }}
+          >
+            <Button
+              variant="default"
+              onClick={() => {
+                resetGridConfig(
+                  '01',
+                  'GridKegiatan',
+                  columns,
+                  setColumnsOrder,
+                  setColumnsWidth
+                );
+                setContextMenu(null);
+                setDataGridKey((prevKey) => prevKey + 1);
+                gridRef?.current?.selectCell({ rowIdx: 0, idx: 0 });
+              }}
+            >
+              Reset
+            </Button>
+          </div>
+        )}
+
         {/* --- FOOTER ACTION BUTTON --- */}
         <div className="flex flex-row justify-between border border-x-0 border-b-0 border-border bg-background-grid-header p-2">
           <ActionButton
             module="cabang"
+            onAdd={handleAdd}
             dropdownMenus={[
               {
                 label: 'Report',
@@ -2099,6 +2014,24 @@ const GridKegiatan = () => {
           />
         </div>
       </div>
+
+      <FormKegiatan
+        popOver={popOver}
+        setPopOver={setPopOver}
+        forms={forms}
+        mode={mode}
+        handleClose={handleClose}
+        // onSubmit={forms.handleSubmit()}
+        // onSubmit={(e: any) => {
+        //   e.preventDefault();
+        //   forms.handleSubmit();
+        // }}
+        // isLoadingCreate={isLoadingCreate}
+        // isLoadingDelete={isLoadingDelete}
+        // isLoadingUpdate={isLoadingUpdate}
+        // deleteMode={mode === 'delete'}
+        // viewMode={mode === 'view'}
+      />
     </div>
   );
 };
